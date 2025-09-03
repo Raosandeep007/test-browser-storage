@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+    <h2>Browser Storage Test</h2>
+    <pre id="output"></pre>
+    <script>
+        async function testStorage() {
+            const out = document.getElementById("output");
+            function log(msg) {
+                out.textContent += msg + "\n";
+                console.log(msg);
+            }
+
+            // Check available quota
+            if (navigator.storage && navigator.storage.estimate) {
+                const estimate = await navigator.storage.estimate();
+                log(`Quota: ${(estimate.quota / (1024 * 1024 * 1024)).toFixed(2)} GB`);
+                log(`Usage: ${(estimate.usage / (1024 * 1024)).toFixed(2)} MB`);
+            } else {
+                log("StorageManager API not supported.");
+            }
+
+            // // Test IndexedDB write
+            // try {
+            //     log("Testing IndexedDB...");
+            //     const db = await new Promise((resolve, reject) => {
+            //         const req = indexedDB.open("storage-test", 1);
+            //         req.onupgradeneeded = e => e.target.result.createObjectStore("store");
+            //         req.onsuccess = e => resolve(e.target.result);
+            //         req.onerror = reject;
+            //     });
+
+            //     const tx = db.transaction("store", "readwrite");
+            //     const store = tx.objectStore("store");
+
+            //     // Write ~50MB chunks until failure
+            //     const chunk = new Uint8Array(50 * 1024 * 1024).fill(1);
+            //     let i = 0;
+            //     try {
+            //         while (i < 30) { // Try up to ~1.5GB
+            //             await new Promise((resolve, reject) => {
+            //                 const req = store.put(chunk, "key-" + i);
+            //                 req.onsuccess = resolve;
+            //                 req.onerror = reject;
+            //             });
+            //             i++;
+            //             log(`IndexedDB wrote chunk ${i} (~${i * 50} MB)`);
+            //         }
+            //     } catch (err) {
+            //         log("IndexedDB failed at ~" + i * 50 + " MB: " + err);
+            //     }
+            // } catch (err) {
+            //     log("IndexedDB test failed: " + err);
+            // }
+
+
+            // Test OPFS (if supported)
+            if (navigator.storage && navigator.storage.getDirectory) {
+                console.log('navigator.storage:', navigator.storage.getDirectory())
+                try {
+                    log("Testing OPFS...");
+
+                    const root = await navigator.storage.getDirectory();
+                    // console.log('root:', root)
+                    // const fileHandle = await root.getFileHandle("opfs-test.bin", { create: true });
+                    // console.log('fileHandle:', fileHandle)
+                    // const writable = await fileHandle.createWritable();
+                    // console.log('writable:', writable)
+
+                    // // 1 MB chunk (safe size for Chrome)
+                    // const chunkSize = 1 * 1024 * 1024;
+                    // const chunk = new Uint8Array(chunkSize).fill(3);
+
+                    // let total = 0;
+                    // const maxMB = 1024; // try writing up to ~1 GB
+
+                    // for (let i = 0; i < maxMB; i++) {
+                    //     // position = i * chunkSize ensures append without Chrome thinking it's unsafe
+                    //     await writable.write({ type: "write", position: i * chunkSize, data: chunk });
+                    //     total += 1;
+                    //     if (i % 50 === 0) {
+                    //         log(`✅ OPFS wrote ~${total} MB`);
+                    //         await new Promise(r => setTimeout(r, 0)); // yield to event loop
+                    //     }
+                    // }
+
+                    // await writable.close();
+                    // log(`🎉 Finished OPFS test: wrote ~${total} MB`);
+                } catch (err) {
+                    log("❌ OPFS test failed: " + err);
+                }
+            } else {
+                log("⚠️ OPFS not supported in this browser.");
+            }
+
+        }
+
+        testStorage();
+    </script>
+</body>
+
+</html>
